@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fcf9f4">
+  <meta name="description" content="Öva på att rita katter, en enkel form i taget.">
+  <title>Skissklubben – lär dig rita</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="poses.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="./"><span class="brand-mark" data-icon="pencil"></span>Skissklubben<span class="brand-dot">.</span></a>
+      <div class="tabs" aria-label="Ritläge">
+        <button id="learn" class="tab" aria-pressed="true"><span data-icon="book"></span>Steg för steg</button>
+        <button id="free" class="tab" aria-pressed="false"><span data-icon="sparkles"></span>Fri skiss</button>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <div>
+        <div class="eyebrow"><span data-icon="sparkles"></span><span id="eyebrow">Ritverkstad</span></div>
+        <h1 id="page-title">Lär dig rita en <em>katt!</em></h1>
+        <p id="page-copy">Börja med enkla former och bygg upp din teckning, ett steg i taget.</p>
+      </div>
+      <span class="intro-art" aria-hidden="true"><span data-icon="sparkles"></span><span data-icon="sparkles"></span></span>
+    </section>
+    <div class="layout">
+      <section class="workspace" aria-label="Ritverkstad">
+        <div class="workspace-head">
+          <div class="workspace-title"><span class="section-icon" data-icon="cat"></span><h2 id="lesson-title">Sittande katt</h2></div>
+          <span id="step-label" class="step-label" aria-live="polite">Steg 1 av 4</span>
+        </div>
+        <div class="stepper" id="stepper" aria-label="Övningens steg"></div>
+        <div class="work-area">
+          <section class="example" id="example">
+            <h3><span data-icon="eye"></span>Följ exemplet</h3>
+            <div class="example-board"><canvas width="640" height="520" id="reference" aria-label="Bild för aktuellt övningssteg" role="img"></canvas></div>
+          </section>
+          <section class="practice">
+            <div class="practice-head">
+              <h3><span data-icon="pencil"></span>Din rityta</h3>
+              <button id="guide" class="guide" aria-pressed="false"><span data-icon="eye"></span>Visa mall</button>
+            </div>
+            <div class="paper" id="paper">
+              <canvas id="drawing" width="640" height="520" aria-label="Rityta för mus, penna eller finger"></canvas>
+              <span id="hint" class="paper-hint"><span data-icon="pencil"></span>Rita här</span>
+            </div>
+          </section>
+        </div>
+        <div class="controls" aria-label="Ritverktyg">
+          <div class="tool-group">
+            <button type="button" class="tool selected" id="pen" aria-pressed="true" aria-label="Penna" title="Penna"><span data-icon="pencil"></span></button>
+            <button type="button" class="tool" id="eraser" aria-pressed="false" aria-label="Suddgummi" title="Suddgummi"><span data-icon="eraser"></span></button>
+          </div>
+          <div class="tool-group colors" aria-label="Pennfärg">
+            <button type="button" class="swatch selected" style="--swatch:#40332f" data-color="#40332f" aria-label="Mörkbrun" aria-pressed="true"></button>
+            <button type="button" class="swatch" style="--swatch:#ed7953" data-color="#ed7953" aria-label="Orange" aria-pressed="false"></button>
+            <button type="button" class="swatch" style="--swatch:#de90a7" data-color="#de90a7" aria-label="Rosa" aria-pressed="false"></button>
+            <button type="button" class="swatch" style="--swatch:#85a588" data-color="#85a588" aria-label="Grön" aria-pressed="false"></button>
+          </div>
+          <div class="tool-group width-group">
+            <span class="thickness" data-icon="width"></span>
+            <input id="size" type="range" min="2" max="22" value="5" aria-label="Pennans tjocklek">
+          </div>
+          <div class="tool-group actions">
+            <button type="button" class="tool" id="undo" aria-label="Ångra" title="Ångra (Ctrl+Z)" disabled><span data-icon="undo"></span></button>
+            <button type="button" class="tool" id="clear" aria-label="Rensa ritytan" title="Rensa" disabled><span data-icon="trash"></span></button>
+            <button type="button" class="tool" id="save" aria-label="Spara som PNG" title="Spara som PNG" disabled><span data-icon="download"></span></button>
+          </div>
+        </div>
+        <div class="workspace-foot" id="lesson-foot">
+          <div class="instruction" aria-live="polite"><strong id="step-title"></strong><p id="step-copy"></p></div>
+          <div class="pagination">
+            <button class="secondary" id="prev" disabled>Föregående</button>
+            <button class="primary" id="next">Nästa steg</button>
+          </div>
+        </div>
+        <p id="status" class="sr-only" role="status"></p>
+      </section>
+      <aside class="library" id="library">
+        <div class="library-head"><span class="section-icon" data-icon="layers"></span><div><h2>Välj en övning</h2><p>Katter i olika poser</p></div></div>
+        <div class="poses" id="pose-list"></div>
+        <div class="tip"><span data-icon="bulb"></span><div><strong>Rittips</strong><p>Skissa lätt i början. Då är det enklare att ändra formen när du lägger till detaljer.</p></div></div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
