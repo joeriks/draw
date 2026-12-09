@@ -77,29 +77,29 @@
 
   window.POSES = [
     { id:'sittande', title:'Sittande katt', level:'Nybörjare', steps:[
-      {title:'Runda former',description:'Rita en rund skalle och en större, mjuk kropp.'},
-      {title:'Bygg silhuetten',description:'Lägg till öron, tassar och en svans vid sidan.'},
-      {title:'Väck ansiktet',description:'Sätt ögon, nos och rosiga kinder mitt i huvudet.'},
-      {title:'Små detaljer',description:'Avsluta med morrhår, tåstreck och en glad svans.'}], draw:sitting },
+      {title:'Skissa formerna',description:'Rita en cirkel för huvudet och en rund form för kroppen. Skissa mittlinjen, tassarna och svansen lätt.'},
+      {title:'Rita konturen',description:'Rita rent med öron, tassar och svans, men lämna ansiktet tomt.'},
+      {title:'Lägg till ansiktet',description:'Rita två öppna ögon, nos, mun och morrhår.'},
+      {title:'Färglägg katten',description:'Färglägg katten orange och lägg till ränder och rosiga kinder.'}], draw:sitting },
     { id:'liggande', title:'Liggande katt', level:'Nybörjare', steps:[
-      {title:'Mjukt moln',description:'Börja med en lång oval kropp och ett runt huvud.'},
-      {title:'Vila ned',description:'Rita öron, framtassar och en svans som slingrar sig.'},
-      {title:'Sömnigt ansikte',description:'Lägg dit ögon, nos och kinder.'},
-      {title:'Gör den levande',description:'Dra morrhår och små streck på tassarna.'}], draw:lying },
+      {title:'Skissa formerna',description:'Rita ett runt huvud, en lång oval kropp och ett lätt kors som visar åt vilket håll katten tittar.'},
+      {title:'Rita konturen',description:'Rita rent med öron, tassar och den böjda svansen, men lämna ansiktet tomt.'},
+      {title:'Lägg till ansiktet',description:'Rita två öppna ögon, nos, mun och morrhår.'},
+      {title:'Färglägg katten',description:'Färglägg katten orange och placera ränder längs rygg och svans.'}], draw:lying },
     { id:'stracker', title:'Katt som sträcker sig', level:'Lite svårare', steps:[
-      {title:'Lång båge',description:'Rita en låg oval kropp, huvud och två sneda ben.'},
-      {title:'Sträck ut',description:'Fyll formen och bygg öron och tassar.'},
-      {title:'Pigg min',description:'Rita ett glatt ansikte med runda kinder.'},
-      {title:'Finputs',description:'Lägg till morrhår, tår och en uppåtpekande svans.'}], draw:stretch },
+      {title:'Skissa formerna',description:'Rita ett lågt, runt huvud och en sned oval för kroppen. Skissa de utsträckta benen och den höga svansen.'},
+      {title:'Rita konturen',description:'Rita rent med öron, utsträckta tassar och svans, men lämna ansiktet tomt.'},
+      {title:'Lägg till ansiktet',description:'Rita två öppna ögon, nos, mun och morrhår.'},
+      {title:'Färglägg katten',description:'Färglägg katten orange. Lägg ränder på ryggen och svansen och låt tassarna vara ljusa.'}], draw:stretch },
     { id:'gaende', title:'Gående katt', level:'Lite svårare', steps:[
-      {title:'Rörelseformer',description:'Skissa kropp, huvud, två ben och en svans.'},
-      {title:'Hitta steget',description:'Rita rena former ovanpå skissen och markera tassar.'},
-      {title:'Nyfiken blick',description:'Ge katten ögon, nos och kinder.'},
-      {title:'Sista strecken',description:'Rita morrhår, pälsstreck och svansspets.'}], draw:walking },
+      {title:'Skissa formerna',description:'Rita ett runt huvud och en oval kropp. Markera de fyra benen och skissa den uppåtböjda svansen.'},
+      {title:'Rita konturen',description:'Rita rent med öron, fyra tassar och svans, men lämna ansiktet tomt.'},
+      {title:'Lägg till ansiktet',description:'Rita ett synligt öga, nos, mun och morrhår.'},
+      {title:'Färglägg katten',description:'Färglägg katten orange och lägg ränder på rygg och svans.'}], draw:walking },
     { id:'boll', title:'Katt som en boll', level:'Nybörjare', steps:[
-      {title:'Rulla ihop',description:'Rita en stor cirkel för kroppen och en mindre för huvudet.'},
-      {title:'Mjuka lager',description:'Lägg till öron och två tassar som vilar på magen.'},
-      {title:'Lugn min',description:'Rita ansiktet med små kinder.'},
-      {title:'Kramig detalj',description:'Avsluta med morrhår, tår och den lilla svansen.'}], draw:ball }
+      {title:'Skissa formerna',description:'Rita två överlappande cirklar för huvud och kropp. Skissa två små tassar och svansen som rundar kroppen.'},
+      {title:'Rita konturen',description:'Rita rent med öron, tassar och liten svans, men lämna ansiktet tomt.'},
+      {title:'Lägg till ansiktet',description:'Rita slutna ögon, nos, mun och morrhår.'},
+      {title:'Färglägg katten',description:'Färglägg katten orange, lägg ränder på pannan och svansen och låt tassarna vara ljusa.'}], draw:ball }
   ];
 }());

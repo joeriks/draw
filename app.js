@@ -48,6 +48,16 @@ const artRegions = {
   gaende: [21, 558, 461, 407],
   boll: [535, 627, 457, 334]
 };
+// Ink bounds of the third panel and matching bounds inside the final illustration.
+// The earlier panels share the third panel's coordinate system.
+const lessonFrames = {
+  sittande: { sketch: [157, 63, 457, 606], final: [23, 22, 285, 372] },
+  liggande: { sketch: [43, 168, 627, 389], final: [26, 25, 417, 254] },
+  stracker: { sketch: [53, 74, 592, 558], final: [24, 25, 411, 377] },
+  gaende: { sketch: [71, 112, 586, 519], final: [26, 25, 409, 357] },
+  boll: { sketch: [63, 126, 607, 442], final: [24, 25, 407, 283] }
+};
+const sketchSheets = new Map(poses.map(entry => [entry.id, new Image()]));
 const artwork = new Image();
 let artworkReady = false;
 let showFinished = false;
@@ -71,14 +81,46 @@ function drawPose(canvas, entry, step) {
   ctx.restore();
 }
 
+function fitIllustration(region, boxWidth, boxHeight, fill) {
+  const [, , width, height] = region;
+  const scale = fill * Math.min(boxWidth / width, boxHeight / height);
+  return [(boxWidth - width * scale) / 2, (boxHeight - height * scale) / 2, scale];
+}
+
+function paintIllustration(context, region, boxWidth, boxHeight, fill) {
+  const [x, y, width, height] = region;
+  const [left, top, scale] = fitIllustration(region, boxWidth, boxHeight, fill);
+  context.drawImage(artwork, x, y, width, height, left, top, width * scale, height * scale);
+}
+
 function drawIllustration(canvas, entry, fill) {
-  const [x, y, width, height] = artRegions[entry.id];
-  const scale = fill * Math.min(canvas.width / width, canvas.height / height);
-  const left = (canvas.width - width * scale) / 2;
-  const top = (canvas.height - height * scale) / 2;
   const context = canvas.getContext("2d");
   context.clearRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(artwork, x, y, width, height, left, top, width * scale, height * scale);
+  paintIllustration(context, artRegions[entry.id], canvas.width, canvas.height, fill);
+}
+
+function paintLessonStep(context, entry, step) {
+  const region = artRegions[entry.id];
+  if (step === entry.steps.length - 1 && artworkReady) {
+    paintIllustration(context, region, 320, 260, .92);
+    return true;
+  }
+  const sheet = sketchSheets.get(entry.id);
+  if (step < entry.steps.length - 1 && sheet.naturalWidth) {
+    const frame = lessonFrames[entry.id];
+    const [frameX, frameY, frameWidth, frameHeight] = frame.sketch;
+    const [finalX, finalY, finalWidth, finalHeight] = frame.final;
+    const [left, top, scale] = fitIllustration(region, 320, 260, .92);
+    const panelWidth = sheet.naturalWidth / (entry.steps.length - 1);
+    const scaleX = finalWidth * scale / frameWidth;
+    const scaleY = finalHeight * scale / frameHeight;
+    context.drawImage(sheet, step * panelWidth, 0, panelWidth, sheet.naturalHeight,
+      left + finalX * scale - frameX * scaleX, top + finalY * scale - frameY * scaleY,
+      panelWidth * scaleX, sheet.naturalHeight * scaleY);
+    return true;
+  }
+  entry.draw(context, step + 1);
+  return false;
 }
 
 for (const entry of poses) {
@@ -156,18 +198,22 @@ function renderLesson() {
 
 function renderExample() {
   const finishedButton = get("finished-example");
-  finishedButton.hidden = !artworkReady;
-  finishedButton.textContent = showFinished ? "Visa stegskiss" : "Visa färdig bild";
-  get("example-title").textContent = showFinished ? "Färdig teckning" : "Följ exemplet";
-  reference.classList.toggle("illustration", showFinished);
-  if (showFinished) {
-    reference.setAttribute("aria-label", "Färdig illustration av " + pose.title.toLowerCase());
-    drawIllustration(reference, pose, .92);
-    return;
-  }
   const step = currentStep();
-  reference.setAttribute("aria-label", pose.title + ", " + pose.steps[step].title);
-  drawPose(reference, pose, step + 1);
+  const lastStep = step === pose.steps.length - 1;
+  const finished = showFinished || lastStep;
+  finishedButton.hidden = !artworkReady || lastStep;
+  finishedButton.textContent = showFinished ? "Visa stegskiss" : "Visa färdig bild";
+  get("example-title").textContent = finished ? "Färdig teckning" : "Följ exemplet";
+  reference.setAttribute("aria-label", finished
+    ? "Färdig illustration av " + pose.title.toLowerCase()
+    : pose.title + ", " + pose.steps[step].title);
+  const context = reference.getContext("2d");
+  context.clearRect(0, 0, reference.width, reference.height);
+  context.save();
+  context.scale(reference.width / 320, reference.height / 260);
+  const illustrated = paintLessonStep(context, pose, finished ? pose.steps.length - 1 : step);
+  context.restore();
+  reference.classList.toggle("illustration", illustrated);
 }
 
 function selectMode(next) {
@@ -254,8 +300,8 @@ function renderDrawing() {
     visible.save();
     visible.translate((width - 320 * scale) / 2, (height - 260 * scale) / 2);
     visible.scale(scale, scale);
-    visible.globalAlpha = .29;
-    pose.draw(visible, currentStep() + 1);
+    visible.globalAlpha = currentStep() === pose.steps.length - 1 ? .29 : .46;
+    paintLessonStep(visible, pose, currentStep());
     visible.restore();
   }
   visible.drawImage(inkLayer, 0, 0);
@@ -385,4 +431,13 @@ artwork.addEventListener("load", () => {
   renderLesson();
 });
 artwork.src = "kattposer.png";
+for (const [id, sheet] of sketchSheets) {
+  sheet.addEventListener("load", () => {
+    if (mode === "learn" && pose.id === id) {
+      renderExample();
+      requestDraw();
+    }
+  });
+  sheet.src = "steg-" + id + ".webp";
+}
 renderLesson();
