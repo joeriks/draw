@@ -6,6 +6,7 @@ const icons = {
   sparkles: '<path d="M11 3c1 5 3 7 8 8-5 1-7 3-8 8-1-5-3-7-8-8 5-1 7-3 8-8Zm9 11v6m-3-3h6M5 2v4M3 4h4"/>',
   cat: '<path d="M4 13V5l5 4a12 12 0 0 1 6 0l5-4v8c0 4-3 7-8 7s-8-3-8-7Z"/><path d="M8 13h.1m7.9 0h.1M11 16h2"/>',
   eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',
+  grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18m6-18v18"/>',
   eraser: '<path d="m15 19 5-5a2 2 0 0 0 0-3l-6-6a2 2 0 0 0-3 0l-7 7a2 2 0 0 0 0 3l4 4h13M8 9l8 8"/>',
   width: '<path d="M4 8h16M4 15h16" /><path d="M9 15h11" stroke-width="3"/>',
   undo: '<path d="M9 6 4 11l5 5m-5-5h10a5 5 0 0 1 0 10"/>',
@@ -57,6 +58,7 @@ let showFinished = false;
 let pose = poses[0];
 let mode = "learn";
 let guide = false;
+let supportGrid = false;
 let tool = "pen";
 let color = swatches[0].dataset.color;
 let active = null;
@@ -144,6 +146,7 @@ function renderLesson() {
   get("guide").setAttribute("aria-pressed", String(guide));
   get("guide").disabled = !artworkReady || contourError;
   get("guide").lastChild.textContent = guide ? "Dölj mall" : "Visa mall";
+  get("support-grid").setAttribute("aria-pressed", String(supportGrid));
 
   if (learning) {
     const step = currentStep();
@@ -197,6 +200,7 @@ function renderExample() {
   context.save();
   context.scale(reference.width / 320, reference.height / 260);
   const illustrated = paintLessonStep(context, pose, finished ? pose.steps.length - 1 : step);
+  if (supportGrid) paintSupportGrid(context);
   context.restore();
   reference.classList.toggle("illustration", illustrated);
 }
@@ -232,7 +236,7 @@ function updateTools() {
   get("undo").disabled = !hasStrokes;
   get("clear").disabled = !hasStrokes;
   get("save").disabled = !currentStrokes().some(stroke => stroke.kind === "pen");
-  get("hint").hidden = Boolean(active || hasStrokes || (mode === "learn" && guide));
+  get("hint").hidden = Boolean(active || hasStrokes || supportGrid || (mode === "learn" && guide));
   for (const key of ["pen", "eraser"]) {
     get(key).classList.toggle("selected", tool === key);
     get(key).setAttribute("aria-pressed", String(tool === key));
@@ -265,6 +269,34 @@ function renderStroke(stroke) {
   ink.stroke();
 }
 
+function paintSupportGrid(context) {
+  const left = 0;
+  const right = 320;
+  const top = 10;
+  const bottom = 250;
+  const spacing = 40;
+  context.beginPath();
+  for (let x = left; x <= right; x += spacing) {
+    context.moveTo(x, top);
+    context.lineTo(x, bottom);
+  }
+  for (let y = top; y <= bottom; y += spacing) {
+    context.moveTo(left, y);
+    context.lineTo(right, y);
+  }
+  context.lineWidth = 1;
+  context.strokeStyle = "#79563848";
+  context.stroke();
+
+  context.beginPath();
+  context.moveTo(160, top);
+  context.lineTo(160, bottom);
+  context.moveTo(left, 130);
+  context.lineTo(right, 130);
+  context.strokeStyle = "#79563866";
+  context.stroke();
+}
+
 function renderDrawing() {
   frame = 0;
   const rect = paper.getBoundingClientRect();
@@ -282,13 +314,18 @@ function renderDrawing() {
   for (const stroke of currentStrokes()) renderStroke(stroke);
   if (active) renderStroke(active);
   visible.clearRect(0, 0, width, height);
-  if (mode === "learn" && guide) {
+  const tracing = mode === "learn" && guide;
+  if (tracing || supportGrid) {
     const scale = Math.min(width / 320, height / 260);
     visible.save();
     visible.translate((width - 320 * scale) / 2, (height - 260 * scale) / 2);
     visible.scale(scale, scale);
-    visible.globalAlpha = currentStep() === pose.steps.length - 1 ? .29 : .46;
-    paintLessonStep(visible, pose, currentStep());
+    if (tracing) {
+      visible.globalAlpha = currentStep() === pose.steps.length - 1 ? .29 : .46;
+      paintLessonStep(visible, pose, currentStep());
+      visible.globalAlpha = 1;
+    }
+    if (supportGrid) paintSupportGrid(visible);
     visible.restore();
   }
   visible.drawImage(inkLayer, 0, 0);
@@ -349,6 +386,7 @@ function undo() {
 get("learn").addEventListener("click", () => selectMode("learn"));
 get("free").addEventListener("click", () => selectMode("free"));
 get("guide").addEventListener("click", () => { guide = !guide; renderLesson(); });
+get("support-grid").addEventListener("click", () => { supportGrid = !supportGrid; renderLesson(); });
 get("finished-example").addEventListener("click", () => {
   showFinished = !showFinished;
   renderExample();
