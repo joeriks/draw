@@ -40,6 +40,17 @@ const reference = get("reference");
 const poseList = get("pose-list");
 const paper = get("paper");
 const swatches = [...document.querySelectorAll(".swatch")];
+const featuredCat = get("featured-cat");
+const artRegions = {
+  sittande: [110, 76, 332, 415],
+  liggande: [530, 182, 466, 305],
+  stracker: [1035, 65, 461, 426],
+  gaende: [21, 558, 461, 407],
+  boll: [535, 627, 457, 334]
+};
+const artwork = new Image();
+let artworkReady = false;
+let showFinished = false;
 let pose = poses[0];
 let mode = "learn";
 let guide = false;
@@ -58,6 +69,16 @@ function drawPose(canvas, entry, step) {
   ctx.scale(canvas.width / 320, canvas.height / 260);
   entry.draw(ctx, step);
   ctx.restore();
+}
+
+function drawIllustration(canvas, entry, fill) {
+  const [x, y, width, height] = artRegions[entry.id];
+  const scale = fill * Math.min(canvas.width / width, canvas.height / height);
+  const left = (canvas.width - width * scale) / 2;
+  const top = (canvas.height - height * scale) / 2;
+  const context = canvas.getContext("2d");
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(artwork, x, y, width, height, left, top, width * scale, height * scale);
 }
 
 for (const entry of poses) {
@@ -93,6 +114,8 @@ function renderLesson() {
     ? "Börja med enkla former och bygg upp din teckning, ett steg i taget."
     : "Testa dina egna idéer med pennan, färgerna och suddgummit.";
   get("lesson-title").textContent = learning ? pose.title : "Fri skiss";
+  featuredCat.hidden = !learning || !artworkReady;
+  if (!featuredCat.hidden) drawIllustration(featuredCat, pose, 1);
   for (const id of ["step-label", "stepper", "example", "guide", "lesson-foot"]) get(id).hidden = !learning;
   get("guide").setAttribute("aria-pressed", String(guide));
   get("guide").lastChild.textContent = guide ? "Dölj mall" : "Visa mall";
@@ -124,12 +147,27 @@ function renderLesson() {
     const finished = step === total - 1;
     get("next").textContent = finished ? (completed.has(pose.id) ? "Klar ✓" : "Markera som klar") : "Nästa steg";
     get("next").disabled = finished && completed.has(pose.id);
-    reference.setAttribute("aria-label", pose.title + ", " + instruction.title);
-    drawPose(reference, pose, step + 1);
+    renderExample();
   }
   updateLibrary();
   updateTools();
   requestDraw();
+}
+
+function renderExample() {
+  const finishedButton = get("finished-example");
+  finishedButton.hidden = !artworkReady;
+  finishedButton.textContent = showFinished ? "Visa stegskiss" : "Visa färdig bild";
+  get("example-title").textContent = showFinished ? "Färdig teckning" : "Följ exemplet";
+  reference.classList.toggle("illustration", showFinished);
+  if (showFinished) {
+    reference.setAttribute("aria-label", "Färdig illustration av " + pose.title.toLowerCase());
+    drawIllustration(reference, pose, .92);
+    return;
+  }
+  const step = currentStep();
+  reference.setAttribute("aria-label", pose.title + ", " + pose.steps[step].title);
+  drawPose(reference, pose, step + 1);
 }
 
 function selectMode(next) {
@@ -142,6 +180,7 @@ function selectMode(next) {
 function selectPose(entry) {
   finishStroke();
   pose = entry;
+  showFinished = false;
   mode = "learn";
   renderLesson();
   if (window.matchMedia("(max-width: 750px)").matches) {
@@ -152,6 +191,7 @@ function selectPose(entry) {
 function selectStep(index) {
   if (index < 0 || index >= pose.steps.length) return;
   steps.set(pose.id, index);
+  showFinished = false;
   renderLesson();
   if (get("next").disabled) get("prev").focus();
 }
@@ -276,6 +316,10 @@ function undo() {
 get("learn").addEventListener("click", () => selectMode("learn"));
 get("free").addEventListener("click", () => selectMode("free"));
 get("guide").addEventListener("click", () => { guide = !guide; renderLesson(); });
+get("finished-example").addEventListener("click", () => {
+  showFinished = !showFinished;
+  renderExample();
+});
 get("prev").addEventListener("click", () => selectStep(currentStep() - 1));
 get("next").addEventListener("click", () => {
   if (currentStep() < pose.steps.length - 1) {
@@ -331,4 +375,14 @@ document.addEventListener("keydown", event => {
   }
 });
 new ResizeObserver(requestDraw).observe(paper);
+artwork.addEventListener("load", () => {
+  artworkReady = true;
+  [...poseList.children].forEach((button, index) => {
+    const thumbnail = button.querySelector("canvas");
+    thumbnail.classList.add("illustration");
+    drawIllustration(thumbnail, poses[index], 1);
+  });
+  renderLesson();
+});
+artwork.src = "kattposer.png";
 renderLesson();

@@ -30,7 +30,10 @@
         <h1 id="page-title">Lär dig rita en <em>katt!</em></h1>
         <p id="page-copy">Börja med enkla former och bygg upp din teckning, ett steg i taget.</p>
       </div>
-      <span class="intro-art" aria-hidden="true"><span data-icon="sparkles"></span><span data-icon="sparkles"></span></span>
+      <span class="intro-art" aria-hidden="true">
+        <canvas id="featured-cat" width="360" height="250" hidden></canvas>
+        <span data-icon="sparkles"></span><span data-icon="sparkles"></span>
+      </span>
     </section>
     <div class="layout">
       <section class="workspace" aria-label="Ritverkstad">
@@ -41,7 +44,10 @@
         <div class="stepper" id="stepper" aria-label="Övningens steg"></div>
         <div class="work-area">
           <section class="example" id="example">
-            <h3><span data-icon="eye"></span>Följ exemplet</h3>
+            <div class="example-head">
+              <h3><span data-icon="eye"></span><span id="example-title">Följ exemplet</span></h3>
+              <button id="finished-example" class="guide" aria-controls="reference" hidden>Visa färdig bild</button>
+            </div>
             <div class="example-board"><canvas width="640" height="520" id="reference" aria-label="Bild för aktuellt övningssteg" role="img"></canvas></div>
           </section>
           <section class="practice">
