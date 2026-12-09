@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="poses.js"></script>
   <script defer src="konturer.js"></script>
+  <script defer src="stodformer.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -41,7 +42,13 @@
         <div class="workspace-head">
           <div class="workspace-title"><span class="section-icon" data-icon="cat"></span><h2 id="lesson-title">Sittande katt</h2></div>
           <div class="workspace-options">
-            <button type="button" class="guide support-grid" id="support-grid" aria-pressed="false" aria-controls="reference drawing"><span data-icon="grid"></span>Stödrutor</button>
+            <button type="button" class="guide support-option" id="support-grid" aria-pressed="false" aria-controls="reference drawing"><span data-icon="grid"></span>Stödrutor</button>
+            <select class="guide support-option" id="grid-size" aria-label="Rutstorlek" aria-controls="reference drawing" hidden>
+              <option value="80">Stora rutor</option>
+              <option value="40" selected>Mellanstora rutor</option>
+              <option value="20">Små rutor</option>
+            </select>
+            <button type="button" class="guide support-option" id="support-shapes" aria-pressed="false" aria-controls="reference drawing" title="Cirklar, ovaler och stödlinjer"><span data-icon="shapes"></span>Stödformer</button>
             <span id="step-label" class="step-label" aria-live="polite">Steg 1 av 4</span>
           </div>
         </div>

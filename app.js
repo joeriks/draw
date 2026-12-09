@@ -7,6 +7,7 @@ const icons = {
   cat: '<path d="M4 13V5l5 4a12 12 0 0 1 6 0l5-4v8c0 4-3 7-8 7s-8-3-8-7Z"/><path d="M8 13h.1m7.9 0h.1M11 16h2"/>',
   eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',
   grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18m6-18v18"/>',
+  shapes: '<circle cx="9" cy="8" r="4"/><path d="m3 20 5-6 4 3 6-7m0 0h3m-3 0v3"/>',
   eraser: '<path d="m15 19 5-5a2 2 0 0 0 0-3l-6-6a2 2 0 0 0-3 0l-7 7a2 2 0 0 0 0 3l4 4h13M8 9l8 8"/>',
   width: '<path d="M4 8h16M4 15h16" /><path d="M9 15h11" stroke-width="3"/>',
   undo: '<path d="M9 6 4 11l5 5m-5-5h10a5 5 0 0 1 0 10"/>',
@@ -58,7 +59,8 @@ let showFinished = false;
 let pose = poses[0];
 let mode = "learn";
 let guide = false;
-let supportGrid = false;
+let support = "none";
+let gridSpacing = 40;
 let tool = "pen";
 let color = swatches[0].dataset.color;
 let active = null;
@@ -146,7 +148,10 @@ function renderLesson() {
   get("guide").setAttribute("aria-pressed", String(guide));
   get("guide").disabled = !artworkReady || contourError;
   get("guide").lastChild.textContent = guide ? "Dölj mall" : "Visa mall";
-  get("support-grid").setAttribute("aria-pressed", String(supportGrid));
+  get("support-grid").setAttribute("aria-pressed", String(support === "grid"));
+  get("support-shapes").setAttribute("aria-pressed", String(support === "shapes"));
+  get("support-shapes").hidden = !learning;
+  get("grid-size").hidden = support !== "grid";
 
   if (learning) {
     const step = currentStep();
@@ -195,12 +200,17 @@ function renderExample() {
   reference.setAttribute("aria-label", finished
     ? "Färdig illustration av " + pose.title.toLowerCase()
     : pose.title + ", " + pose.steps[step].title);
+  const surface = measureSurface(reference);
+  if (reference.width !== surface.pixelWidth || reference.height !== surface.pixelHeight) {
+    reference.width = surface.pixelWidth;
+    reference.height = surface.pixelHeight;
+  }
   const context = reference.getContext("2d");
   context.clearRect(0, 0, reference.width, reference.height);
   context.save();
-  context.scale(reference.width / 320, reference.height / 260);
+  setLessonTransform(context, surface);
   const illustrated = paintLessonStep(context, pose, finished ? pose.steps.length - 1 : step);
-  if (supportGrid) paintSupportGrid(context);
+  paintSupport(context);
   context.restore();
   reference.classList.toggle("illustration", illustrated);
 }
@@ -236,7 +246,7 @@ function updateTools() {
   get("undo").disabled = !hasStrokes;
   get("clear").disabled = !hasStrokes;
   get("save").disabled = !currentStrokes().some(stroke => stroke.kind === "pen");
-  get("hint").hidden = Boolean(active || hasStrokes || supportGrid || (mode === "learn" && guide));
+  get("hint").hidden = Boolean(active || hasStrokes || showsSupport() || (mode === "learn" && guide));
   for (const key of ["pen", "eraser"]) {
     get(key).classList.toggle("selected", tool === key);
     get(key).setAttribute("aria-pressed", String(tool === key));
@@ -270,39 +280,79 @@ function renderStroke(stroke) {
 }
 
 function paintSupportGrid(context) {
-  const left = 0;
-  const right = 320;
-  const top = 10;
-  const bottom = 250;
-  const spacing = 40;
   context.beginPath();
-  for (let x = left; x <= right; x += spacing) {
-    context.moveTo(x, top);
-    context.lineTo(x, bottom);
+  for (let x = 160 % gridSpacing; x <= 320; x += gridSpacing) {
+    context.moveTo(x, 0);
+    context.lineTo(x, 260);
   }
-  for (let y = top; y <= bottom; y += spacing) {
-    context.moveTo(left, y);
-    context.lineTo(right, y);
+  for (let y = 130 % gridSpacing; y <= 260; y += gridSpacing) {
+    context.moveTo(0, y);
+    context.lineTo(320, y);
   }
   context.lineWidth = 1;
   context.strokeStyle = "#79563848";
   context.stroke();
 
   context.beginPath();
-  context.moveTo(160, top);
-  context.lineTo(160, bottom);
-  context.moveTo(left, 130);
-  context.lineTo(right, 130);
+  context.moveTo(160, 0);
+  context.lineTo(160, 260);
+  context.moveTo(0, 130);
+  context.lineTo(320, 130);
   context.strokeStyle = "#79563866";
   context.stroke();
 }
 
+function paintSupport(context) {
+  if (support === "grid") {
+    paintSupportGrid(context);
+  } else if (mode === "learn" && support === "shapes") {
+    const [left, top, scale] = fitIllustration(artRegions[pose.id], 320, 260, .92);
+    const { ellipses, lines } = constructionShapes[pose.id];
+    context.save();
+    context.translate(left, top);
+    context.scale(scale, scale);
+    context.strokeStyle = "#365f62ac";
+    context.lineWidth = 1.3 / scale;
+    context.setLineDash([5 / scale, 4 / scale]);
+    for (const [x, y, rx, ry, angle = 0] of ellipses) {
+      context.beginPath();
+      context.ellipse(x, y, rx, ry, angle * Math.PI / 180, 0, Math.PI * 2);
+      context.stroke();
+    }
+    for (const [[x, y], ...points] of lines) {
+      context.beginPath();
+      context.moveTo(x, y);
+      for (const [nextX, nextY] of points) context.lineTo(nextX, nextY);
+      context.stroke();
+    }
+    context.restore();
+  }
+}
+
+function showsSupport() {
+  return support === "grid" || (mode === "learn" && support === "shapes");
+}
+
+function measureSurface(canvas) {
+  const { width, height } = canvas.getBoundingClientRect();
+  const density = Math.min(window.devicePixelRatio || 1, 3);
+  return { width, height, pixelWidth: Math.max(1, Math.round(width * density)), pixelHeight: Math.max(1, Math.round(height * density)) };
+}
+
+function setLessonTransform(context, { width, height }) {
+  const peer = context.canvas === board ? reference : board;
+  const other = mode === "learn" ? peer.getBoundingClientRect() : { width, height };
+  // Fit to both panels in CSS pixels, then account for each canvas's backing resolution.
+  const scale = Math.min(width / 320, height / 260, other.width / 320, other.height / 260);
+  context.scale(context.canvas.width / width, context.canvas.height / height);
+  context.translate((width - 320 * scale) / 2, (height - 260 * scale) / 2);
+  context.scale(scale, scale);
+}
+
 function renderDrawing() {
   frame = 0;
-  const rect = paper.getBoundingClientRect();
-  const density = Math.min(window.devicePixelRatio || 1, 3);
-  const width = Math.max(1, Math.round(rect.width * density));
-  const height = Math.max(1, Math.round(rect.height * density));
+  const surface = measureSurface(board);
+  const { pixelWidth: width, pixelHeight: height } = surface;
   if (board.width !== width || board.height !== height) {
     board.width = inkLayer.width = width;
     board.height = inkLayer.height = height;
@@ -315,17 +365,15 @@ function renderDrawing() {
   if (active) renderStroke(active);
   visible.clearRect(0, 0, width, height);
   const tracing = mode === "learn" && guide;
-  if (tracing || supportGrid) {
-    const scale = Math.min(width / 320, height / 260);
+  if (tracing || showsSupport()) {
     visible.save();
-    visible.translate((width - 320 * scale) / 2, (height - 260 * scale) / 2);
-    visible.scale(scale, scale);
+    setLessonTransform(visible, surface);
     if (tracing) {
       visible.globalAlpha = currentStep() === pose.steps.length - 1 ? .29 : .46;
       paintLessonStep(visible, pose, currentStep());
       visible.globalAlpha = 1;
     }
-    if (supportGrid) paintSupportGrid(visible);
+    paintSupport(visible);
     visible.restore();
   }
   visible.drawImage(inkLayer, 0, 0);
@@ -386,7 +434,18 @@ function undo() {
 get("learn").addEventListener("click", () => selectMode("learn"));
 get("free").addEventListener("click", () => selectMode("free"));
 get("guide").addEventListener("click", () => { guide = !guide; renderLesson(); });
-get("support-grid").addEventListener("click", () => { supportGrid = !supportGrid; renderLesson(); });
+for (const [button, option] of [["support-grid", "grid"], ["support-shapes", "shapes"]]) {
+  get(button).addEventListener("click", () => {
+    support = support === option ? "none" : option;
+    renderLesson();
+  });
+}
+get("grid-size").addEventListener("change", event => {
+  const spacing = Number(event.currentTarget.value);
+  if (![20, 40, 80].includes(spacing)) return;
+  gridSpacing = spacing;
+  renderLesson();
+});
 get("finished-example").addEventListener("click", () => {
   showFinished = !showFinished;
   renderExample();
@@ -448,7 +507,12 @@ document.addEventListener("keydown", event => {
     undo();
   }
 });
-new ResizeObserver(requestDraw).observe(paper);
+const canvasLayout = new ResizeObserver(() => {
+  if (mode === "learn") renderExample();
+  requestDraw();
+});
+canvasLayout.observe(paper);
+canvasLayout.observe(reference.parentElement);
 artwork.addEventListener("load", () => {
   try {
     for (const entry of poses) {
