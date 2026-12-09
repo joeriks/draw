@@ -67,11 +67,17 @@
             <button type="button" class="tool selected" id="pen" aria-pressed="true" aria-label="Penna" title="Penna"><span data-icon="pencil"></span></button>
             <button type="button" class="tool" id="eraser" aria-pressed="false" aria-label="Suddgummi" title="Suddgummi"><span data-icon="eraser"></span></button>
           </div>
-          <div class="tool-group colors" aria-label="Pennfärg">
-            <button type="button" class="swatch selected" style="--swatch:#40332f" data-color="#40332f" aria-label="Mörkbrun" aria-pressed="true"></button>
-            <button type="button" class="swatch" style="--swatch:#ed7953" data-color="#ed7953" aria-label="Orange" aria-pressed="false"></button>
-            <button type="button" class="swatch" style="--swatch:#de90a7" data-color="#de90a7" aria-label="Rosa" aria-pressed="false"></button>
-            <button type="button" class="swatch" style="--swatch:#85a588" data-color="#85a588" aria-label="Grön" aria-pressed="false"></button>
+          <div class="tool-group colors" role="group" aria-label="Pennfärg">
+            <button type="button" class="swatch selected" style="--swatch:#40332f" data-color="#40332f" title="Mörkbrun" aria-label="Mörkbrun" aria-pressed="true"></button>
+            <button type="button" class="swatch" style="--swatch:#6b3a17" data-color="#6b3a17" title="Kakaobrun kontur" aria-label="Kakaobrun kontur" aria-pressed="false"></button>
+            <button type="button" class="swatch" style="--swatch:#fee0b3" data-color="#fee0b3" title="Krämfärg för tassar och mage" aria-label="Krämfärg för tassar och mage" aria-pressed="false"></button>
+            <button type="button" class="swatch" style="--swatch:#fdc178" data-color="#fdc178" title="Pälsorange" aria-label="Pälsorange" aria-pressed="false"></button>
+            <button type="button" class="swatch" style="--swatch:#df833c" data-color="#df833c" title="Mörkorange ränder" aria-label="Mörkorange ränder" aria-pressed="false"></button>
+            <button type="button" class="swatch" style="--swatch:#faa989" data-color="#faa989" title="Persikorosa kinder och öron" aria-label="Persikorosa kinder och öron" aria-pressed="false"></button>
+            <button type="button" class="swatch" style="--swatch:#ed7953" data-color="#ed7953" title="Orange" aria-label="Orange" aria-pressed="false"></button>
+            <button type="button" class="swatch" style="--swatch:#de90a7" data-color="#de90a7" title="Rosa" aria-label="Rosa" aria-pressed="false"></button>
+            <button type="button" class="swatch" style="--swatch:#85a588" data-color="#85a588" title="Grön" aria-label="Grön" aria-pressed="false"></button>
+            <input id="custom-color" class="color-picker" type="color" value="#40332f" title="Välj valfri färg" aria-label="Välj valfri färg">
           </div>
           <div class="tool-group width-group">
             <span class="thickness" data-icon="width"></span>

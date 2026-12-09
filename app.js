@@ -40,6 +40,7 @@ const reference = get("reference");
 const poseList = get("pose-list");
 const paper = get("paper");
 const swatches = [...document.querySelectorAll(".swatch")];
+const customColor = get("custom-color");
 const featuredCat = get("featured-cat");
 const artRegions = {
   sittande: [110, 76, 332, 415],
@@ -236,8 +237,10 @@ function updateTools() {
     get(key).classList.toggle("selected", tool === key);
     get(key).setAttribute("aria-pressed", String(tool === key));
   }
+  const activeSwatch = swatches.find(swatch => swatch.dataset.color === color);
+  customColor.classList.toggle("selected", !activeSwatch);
   for (const swatch of swatches) {
-    const selected = swatch.dataset.color === color;
+    const selected = swatch === activeSwatch;
     swatch.classList.toggle("selected", selected);
     swatch.setAttribute("aria-pressed", String(selected));
   }
@@ -363,11 +366,14 @@ get("next").addEventListener("click", () => {
   get("prev").focus();
 });
 for (const key of ["pen", "eraser"]) get(key).addEventListener("click", () => { tool = key; updateTools(); });
-for (const swatch of swatches) swatch.addEventListener("click", () => {
-  color = swatch.dataset.color;
+function selectColor(value) {
+  color = value;
+  customColor.value = value;
   tool = "pen";
   updateTools();
-});
+}
+for (const swatch of swatches) swatch.addEventListener("click", () => selectColor(swatch.dataset.color));
+customColor.addEventListener("input", () => selectColor(customColor.value));
 get("undo").addEventListener("click", undo);
 get("clear").addEventListener("click", () => {
   if (!window.confirm("Vill du rensa den här teckningen?")) return;
