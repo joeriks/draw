@@ -4,7 +4,7 @@ const icons = {
   pencil: '<path d="m14 5 5 5M5 19l4-.8L20 7a2.1 2.1 0 0 0-3-3L6 15z"/>',
   book: '<path d="M12 6v14m0-14c-2-2-5-3-9-2v14c4-1 7 0 9 2 2-2 5-3 9-2V4c-4-1-7 0-9 2Z"/>',
   sparkles: '<path d="M11 3c1 5 3 7 8 8-5 1-7 3-8 8-1-5-3-7-8-8 5-1 7-3 8-8Zm9 11v6m-3-3h6M5 2v4M3 4h4"/>',
-  cat: '<path d="M4 13V5l5 4a12 12 0 0 1 6 0l5-4v8c0 4-3 7-8 7s-8-3-8-7Z"/><path d="M8 13h.1m7.9 0h.1M11 16h2"/>',
+  paw: '<path d="M6 17c0-2 2-3 3-5 1-2 5-2 6 0 1 2 3 3 3 5s-2 3-4 2l-2-.5L10 19c-2 1-4 0-4-2Z"/><ellipse cx="4.5" cy="10" rx="1.5" ry="2"/><ellipse cx="9" cy="6.5" rx="1.5" ry="2"/><ellipse cx="15" cy="6.5" rx="1.5" ry="2"/><ellipse cx="19.5" cy="10" rx="1.5" ry="2"/>',
   eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',
   grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18m6-18v18"/>',
   shapes: '<circle cx="9" cy="8" r="4"/><path d="m3 20 5-6 4 3 6-7m0 0h3m-3 0v3"/>',
@@ -23,7 +23,24 @@ const svg = key => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const get = id => document.getElementById(id);
 document.querySelectorAll("[data-icon]").forEach(node => { node.innerHTML = svg(node.dataset.icon); });
 
-const poses = window.POSES;
+const catRegions = {
+  sittande: [110, 76, 332, 415],
+  liggande: [530, 182, 466, 305],
+  stracker: [1035, 65, 461, 426],
+  gaende: [21, 558, 461, 407],
+  boll: [535, 627, 457, 334]
+};
+const groups = [
+  { id: "cats", image: "kattposer.png", entries: window.POSES.map(entry => ({
+    ...entry,
+    region: catRegions[entry.id],
+    faceZones: faceZones[entry.id],
+    shapes: constructionShapes[entry.id]
+  })) },
+  { id: "animals", image: "djurposer.png", entries: animalLessons }
+];
+const poses = groups.flatMap(group => group.entries.map(entry => ({ ...entry, group: group.id })));
+const selectedByGroup = new Map(groups.map(group => [group.id, poses.find(entry => entry.group === group.id)]));
 const drawings = new Map(poses.map(pose => [pose.id, []]));
 drawings.set("free", []);
 const steps = new Map(poses.map(pose => [pose.id, 0]));
@@ -40,21 +57,15 @@ const inkLayer = document.createElement("canvas");
 const ink = inkLayer.getContext("2d");
 const reference = get("reference");
 const poseList = get("pose-list");
+const groupButtons = [...document.querySelectorAll("[data-lesson-group]")];
+const poseButtons = new Map();
 const paper = get("paper");
 const swatches = [...document.querySelectorAll(".swatch")];
 const customColor = get("custom-color");
-const featuredCat = get("featured-cat");
-const artRegions = {
-  sittande: [110, 76, 332, 415],
-  liggande: [530, 182, 466, 305],
-  stracker: [1035, 65, 461, 426],
-  gaende: [21, 558, 461, 407],
-  boll: [535, 627, 457, 334]
-};
+const featuredAnimal = get("featured-animal");
 const lessonContours = new Map();
-const artwork = new Image();
-let artworkReady = false;
-let contourError = false;
+const artworkByPose = new Map();
+const contourErrors = new Set();
 let showFinished = false;
 let pose = poses[0];
 let mode = "learn";
@@ -84,27 +95,26 @@ function fitIllustration(region, boxWidth, boxHeight, fill) {
   return [(boxWidth - width * scale) / 2, (boxHeight - height * scale) / 2, scale];
 }
 
-function paintIllustration(context, region, boxWidth, boxHeight, fill) {
-  const [x, y, width, height] = region;
-  const [left, top, scale] = fitIllustration(region, boxWidth, boxHeight, fill);
-  context.drawImage(artwork, x, y, width, height, left, top, width * scale, height * scale);
+function paintIllustration(context, entry, boxWidth, boxHeight, fill) {
+  const [x, y, width, height] = entry.region;
+  const [left, top, scale] = fitIllustration(entry.region, boxWidth, boxHeight, fill);
+  context.drawImage(artworkByPose.get(entry.id), x, y, width, height, left, top, width * scale, height * scale);
 }
 
 function drawIllustration(canvas, entry, fill) {
   const context = canvas.getContext("2d");
   context.clearRect(0, 0, canvas.width, canvas.height);
-  paintIllustration(context, artRegions[entry.id], canvas.width, canvas.height, fill);
+  paintIllustration(context, entry, canvas.width, canvas.height, fill);
 }
 
 function paintLessonStep(context, entry, step) {
-  const region = artRegions[entry.id];
-  if (step === entry.steps.length - 1 && artworkReady) {
-    paintIllustration(context, region, 320, 260, .92);
+  if (step === entry.steps.length - 1 && artworkByPose.has(entry.id)) {
+    paintIllustration(context, entry, 320, 260, .92);
     return true;
   }
   const layer = lessonContours.get(entry.id)?.[step];
   if (!layer) return false;
-  const [left, top, scale] = fitIllustration(region, 320, 260, .92);
+  const [left, top, scale] = fitIllustration(entry.region, 320, 260, .92);
   context.drawImage(layer, left, top, layer.width * scale, layer.height * scale);
   return true;
 }
@@ -116,20 +126,25 @@ for (const entry of poses) {
   button.innerHTML = '<canvas width="160" height="130" aria-hidden="true"></canvas><span><strong></strong><small></small></span><span class="pose-end"></span>';
   button.querySelector("strong").textContent = entry.title;
   button.querySelector("small").textContent = entry.level;
-  drawPose(button.querySelector("canvas"), entry, entry.steps.length);
+  if (entry.draw) drawPose(button.querySelector("canvas"), entry, entry.steps.length);
   button.addEventListener("click", () => selectPose(entry));
+  poseButtons.set(entry.id, button);
   poseList.append(button);
 }
 
 function updateLibrary() {
-  [...poseList.children].forEach((button, index) => {
-    const entry = poses[index];
+  for (const button of groupButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.lessonGroup === pose.group));
+  }
+  for (const entry of poses) {
+    const button = poseButtons.get(entry.id);
     const done = completed.has(entry.id);
+    button.hidden = entry.group !== pose.group;
     button.setAttribute("aria-pressed", String(entry === pose && mode === "learn"));
     button.classList.toggle("completed", done);
     button.querySelector(".pose-end").innerHTML = svg(done ? "check" : "chevron");
     button.setAttribute("aria-label", [entry.title, entry.level, done ? "Slutförd" : ""].filter(Boolean).join(", "));
-  });
+  }
 }
 
 function renderLesson() {
@@ -137,16 +152,17 @@ function renderLesson() {
   get("learn").setAttribute("aria-pressed", String(learning));
   get("free").setAttribute("aria-pressed", String(!learning));
   get("eyebrow").textContent = learning ? "Ritverkstad" : "Eget skapande";
-  get("page-title").innerHTML = learning ? "Lär dig rita en <em>katt!</em>" : "Din egen <em>skiss!</em>";
+  get("page-title").innerHTML = learning ? "Lär dig rita ett <em>djur!</em>" : "Din egen <em>skiss!</em>";
   get("page-copy").textContent = learning
     ? "Börja med enkla former och bygg upp din teckning, ett steg i taget."
     : "Testa dina egna idéer med pennan, färgerna och suddgummit.";
   get("lesson-title").textContent = learning ? pose.title : "Fri skiss";
-  featuredCat.hidden = !learning || !artworkReady;
-  if (!featuredCat.hidden) drawIllustration(featuredCat, pose, 1);
+  const artworkReady = artworkByPose.has(pose.id);
+  featuredAnimal.hidden = !learning || !artworkReady;
+  if (!featuredAnimal.hidden) drawIllustration(featuredAnimal, pose, 1);
   for (const id of ["step-label", "stepper", "example", "guide", "lesson-foot"]) get(id).hidden = !learning;
   get("guide").setAttribute("aria-pressed", String(guide));
-  get("guide").disabled = !artworkReady || contourError;
+  get("guide").disabled = !lessonContours.has(pose.id);
   get("guide").lastChild.textContent = guide ? "Dölj mall" : "Visa mall";
   get("support-grid").setAttribute("aria-pressed", String(support === "grid"));
   get("support-shapes").setAttribute("aria-pressed", String(support === "shapes"));
@@ -189,13 +205,14 @@ function renderLesson() {
 
 function renderExample() {
   const finishedButton = get("finished-example");
+  const artworkReady = artworkByPose.has(pose.id);
   const step = currentStep();
   const lastStep = step === pose.steps.length - 1;
   const finished = showFinished || lastStep;
   finishedButton.hidden = !artworkReady || lastStep;
   finishedButton.textContent = showFinished ? "Visa stegskiss" : "Visa färdig bild";
   get("example-title").textContent = finished ? "Färdig teckning"
-    : contourError ? "Ritmallen kunde inte laddas"
+    : contourErrors.has(pose.id) ? "Ritmallen kunde inte laddas"
     : artworkReady ? "Följ exemplet" : "Laddar bild";
   reference.setAttribute("aria-label", finished
     ? "Färdig illustration av " + pose.title.toLowerCase()
@@ -222,13 +239,14 @@ function selectMode(next) {
   renderLesson();
 }
 
-function selectPose(entry) {
+function selectPose(entry, scrollToLesson = true) {
   finishStroke();
   pose = entry;
+  selectedByGroup.set(entry.group, entry);
   showFinished = false;
   mode = "learn";
   renderLesson();
-  if (window.matchMedia("(max-width: 750px)").matches) {
+  if (scrollToLesson && window.matchMedia("(max-width: 750px)").matches) {
     get("lesson-title").scrollIntoView({ block: "start" });
   }
 }
@@ -306,8 +324,8 @@ function paintSupport(context) {
   if (support === "grid") {
     paintSupportGrid(context);
   } else if (mode === "learn" && support === "shapes") {
-    const [left, top, scale] = fitIllustration(artRegions[pose.id], 320, 260, .92);
-    const { ellipses, lines } = constructionShapes[pose.id];
+    const [left, top, scale] = fitIllustration(pose.region, 320, 260, .92);
+    const { ellipses, lines } = pose.shapes;
     context.save();
     context.translate(left, top);
     context.scale(scale, scale);
@@ -433,6 +451,12 @@ function undo() {
 
 get("learn").addEventListener("click", () => selectMode("learn"));
 get("free").addEventListener("click", () => selectMode("free"));
+for (const button of groupButtons) {
+  button.addEventListener("click", () => {
+    const entry = selectedByGroup.get(button.dataset.lessonGroup);
+    if (entry !== pose || mode !== "learn") selectPose(entry, false);
+  });
+}
 get("guide").addEventListener("click", () => { guide = !guide; renderLesson(); });
 for (const [button, option] of [["support-grid", "grid"], ["support-shapes", "shapes"]]) {
   get(button).addEventListener("click", () => {
@@ -513,25 +537,27 @@ const canvasLayout = new ResizeObserver(() => {
 });
 canvasLayout.observe(paper);
 canvasLayout.observe(reference.parentElement);
-artwork.addEventListener("load", () => {
-  try {
-    for (const entry of poses) {
-      lessonContours.set(entry.id, makeContourLayers(artwork, artRegions[entry.id], faceZones[entry.id]));
+for (const group of groups) {
+  const entries = poses.filter(entry => entry.group === group.id);
+  const artwork = new Image();
+  artwork.addEventListener("load", () => {
+    for (const entry of entries) {
+      artworkByPose.set(entry.id, artwork);
+      try {
+        lessonContours.set(entry.id, makeContourLayers(artwork, entry.region, entry.faceZones));
+      } catch {
+        contourErrors.add(entry.id);
+      }
+      const thumbnail = poseButtons.get(entry.id).querySelector("canvas");
+      thumbnail.classList.add("illustration");
+      drawIllustration(thumbnail, entry, 1);
     }
-  } catch {
-    contourError = true;
-  }
-  artworkReady = true;
-  [...poseList.children].forEach((button, index) => {
-    const thumbnail = button.querySelector("canvas");
-    thumbnail.classList.add("illustration");
-    drawIllustration(thumbnail, poses[index], 1);
+    renderLesson();
   });
-  renderLesson();
-});
-artwork.addEventListener("error", () => {
-  contourError = true;
-  renderLesson();
-});
-artwork.src = "kattposer.png";
+  artwork.addEventListener("error", () => {
+    for (const entry of entries) contourErrors.add(entry.id);
+    renderLesson();
+  });
+  artwork.src = group.image;
+}
 renderLesson();

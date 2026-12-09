@@ -114,7 +114,8 @@ input[type=range] { width: clamp(53px, 6vw, 87px); accent-color: var(--orange-in
 .secondary { background: #fffdfa; border: 1px solid #e8dfd5; }
 .library { padding: 17px; }
 .library-head { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
-.library-head p { color: var(--muted); font-size: .85rem; margin-top: 3px; }
+.library-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 12px; }
+.library-categories .tab { justify-content: center; }
 .poses { display: grid; gap: 7px; }
 .pose { display: flex; gap: 9px; align-items: center; text-align: left; width: 100%; padding: 5px 9px 5px 5px; background: #fffdfa; border: 1px solid var(--line); border-radius: 11px; min-height: 61px; }
 .pose[aria-pressed=true] { background: #fff2e9; border-color: #eaa88c; }
