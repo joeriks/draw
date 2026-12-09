@@ -48,18 +48,10 @@ const artRegions = {
   gaende: [21, 558, 461, 407],
   boll: [535, 627, 457, 334]
 };
-// Ink bounds of the third panel and matching bounds inside the final illustration.
-// The earlier panels share the third panel's coordinate system.
-const lessonFrames = {
-  sittande: { sketch: [157, 63, 457, 606], final: [23, 22, 285, 372] },
-  liggande: { sketch: [43, 168, 627, 389], final: [26, 25, 417, 254] },
-  stracker: { sketch: [53, 74, 592, 558], final: [24, 25, 411, 377] },
-  gaende: { sketch: [71, 112, 586, 519], final: [26, 25, 409, 357] },
-  boll: { sketch: [63, 126, 607, 442], final: [24, 25, 407, 283] }
-};
-const sketchSheets = new Map(poses.map(entry => [entry.id, new Image()]));
+const lessonContours = new Map();
 const artwork = new Image();
 let artworkReady = false;
+let contourError = false;
 let showFinished = false;
 let pose = poses[0];
 let mode = "learn";
@@ -105,22 +97,11 @@ function paintLessonStep(context, entry, step) {
     paintIllustration(context, region, 320, 260, .92);
     return true;
   }
-  const sheet = sketchSheets.get(entry.id);
-  if (step < entry.steps.length - 1 && sheet.naturalWidth) {
-    const frame = lessonFrames[entry.id];
-    const [frameX, frameY, frameWidth, frameHeight] = frame.sketch;
-    const [finalX, finalY, finalWidth, finalHeight] = frame.final;
-    const [left, top, scale] = fitIllustration(region, 320, 260, .92);
-    const panelWidth = sheet.naturalWidth / (entry.steps.length - 1);
-    const scaleX = finalWidth * scale / frameWidth;
-    const scaleY = finalHeight * scale / frameHeight;
-    context.drawImage(sheet, step * panelWidth, 0, panelWidth, sheet.naturalHeight,
-      left + finalX * scale - frameX * scaleX, top + finalY * scale - frameY * scaleY,
-      panelWidth * scaleX, sheet.naturalHeight * scaleY);
-    return true;
-  }
-  entry.draw(context, step + 1);
-  return false;
+  const layer = lessonContours.get(entry.id)?.[step];
+  if (!layer) return false;
+  const [left, top, scale] = fitIllustration(region, 320, 260, .92);
+  context.drawImage(layer, left, top, layer.width * scale, layer.height * scale);
+  return true;
 }
 
 for (const entry of poses) {
@@ -160,6 +141,7 @@ function renderLesson() {
   if (!featuredCat.hidden) drawIllustration(featuredCat, pose, 1);
   for (const id of ["step-label", "stepper", "example", "guide", "lesson-foot"]) get(id).hidden = !learning;
   get("guide").setAttribute("aria-pressed", String(guide));
+  get("guide").disabled = !artworkReady || contourError;
   get("guide").lastChild.textContent = guide ? "Dölj mall" : "Visa mall";
 
   if (learning) {
@@ -203,7 +185,9 @@ function renderExample() {
   const finished = showFinished || lastStep;
   finishedButton.hidden = !artworkReady || lastStep;
   finishedButton.textContent = showFinished ? "Visa stegskiss" : "Visa färdig bild";
-  get("example-title").textContent = finished ? "Färdig teckning" : "Följ exemplet";
+  get("example-title").textContent = finished ? "Färdig teckning"
+    : contourError ? "Ritmallen kunde inte laddas"
+    : artworkReady ? "Följ exemplet" : "Laddar bild";
   reference.setAttribute("aria-label", finished
     ? "Färdig illustration av " + pose.title.toLowerCase()
     : pose.title + ", " + pose.steps[step].title);
@@ -422,6 +406,13 @@ document.addEventListener("keydown", event => {
 });
 new ResizeObserver(requestDraw).observe(paper);
 artwork.addEventListener("load", () => {
+  try {
+    for (const entry of poses) {
+      lessonContours.set(entry.id, makeContourLayers(artwork, artRegions[entry.id], faceZones[entry.id]));
+    }
+  } catch {
+    contourError = true;
+  }
   artworkReady = true;
   [...poseList.children].forEach((button, index) => {
     const thumbnail = button.querySelector("canvas");
@@ -430,14 +421,9 @@ artwork.addEventListener("load", () => {
   });
   renderLesson();
 });
+artwork.addEventListener("error", () => {
+  contourError = true;
+  renderLesson();
+});
 artwork.src = "kattposer.png";
-for (const [id, sheet] of sketchSheets) {
-  sheet.addEventListener("load", () => {
-    if (mode === "learn" && pose.id === id) {
-      renderExample();
-      requestDraw();
-    }
-  });
-  sheet.src = "steg-" + id + ".webp";
-}
 renderLesson();
