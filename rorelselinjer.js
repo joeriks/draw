@@ -23,11 +23,11 @@ const gestureGuides = {
 
   'rav-gaende': { points: [[65, 166], [160, 190], [275, 225], [440, 205]], description: 'Dra en lång, låg båge genom rävens huvud, rygg och svans. Lägg huvud och kropp som två ovaler.' },
   'rav-hoppar': { points: [[62, 154], [160, 180], [275, 202], [455, 165]], description: 'Dra en flygande båge från nosen genom kroppen till svansen. Bygg två långa ovaler längs den.' },
-  'rav-ligger': { points: [[60, 166], [155, 195], [270, 245], [430, 255]], description: 'Dra en låg båge från huvudet längs den vilande kroppen. Lägg enkla ovaler för huvud och rygg.' },
+  'rav-ligger': { points: [[60, 166], [155, 195], [270, 245], [430, 281]], description: 'Dra en låg båge från huvudet längs den vilande kroppen. Lägg enkla ovaler för huvud och rygg.' },
   'rav-sover': { points: [[120, 175], [205, 190], [285, 210], [340, 260]], description: 'Dra en rund båge genom den sovande rävens kropp och svans. Bygg med två överlappande ovaler.' },
 
   'uggla-sidan': { points: [[145, 75], [148, 165], [168, 300], [170, 395]], description: 'Dra en mjuk lodrät båge genom huvud och stående kropp. Lägg två äggformade ovaler runt den.' },
-  'uggla-flyger': { points: [[95, 190], [205, 165], [285, 190], [475, 190]], description: 'Dra en bred flygbåge från vingspets till vingspets. Lägg en rund kropp mitt på linjen.' },
+  'uggla-flyger': { points: [[52, 121], [132, 144], [230, 197], [285, 202], [340, 197], [437, 144], [518, 121]], description: 'Dra en båge som går ner mot kroppen och upp mot båda vingspetsarna. Lägg ovaler för huvud och kropp.' },
   'uggla-bakom': { points: [[148, 72], [150, 160], [173, 305], [173, 398]], description: 'Dra en stadig mittlinje längs ryggens riktning. Bygg huvud och kropp av två stora ovaler.' },
   'uggla-sover': { points: [[190, 75], [190, 165], [190, 305], [190, 432]], description: 'Dra en lugn mittlinje genom den sovande ugglan. Bygg huvud och kropp som runda ovaler.' }
 };

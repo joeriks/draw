@@ -47,14 +47,14 @@ const constructionShapes = {
     ellipses: [
       [99, 162, 70, 63, -8],   // forward-facing head
       [265, 220, 145, 74, 4],  // walking body
-      [148, 323, 35, 52, 10],
+      [111, 346, 31, 18, -18], // lifted front paw
       [287, 324, 34, 48, -6],
       [389, 325, 32, 45, -8]
     ],
     lines: [
       [[47, 163], [99, 162], [148, 172]], // face direction
-      [[175, 267], [153, 357], [111, 372]], // lifted front leg
-      [[259, 281], [261, 366], [215, 374]], // grounded front leg
+      [[174, 246], [151, 280], [132, 320], [111, 346]], // lifted front leg: shoulder, elbow, paw
+      [[231, 254], [249, 335], [215, 354]], // grounded front leg
       [[358, 270], [397, 359], [431, 363]], // rear step
       [[329, 174], [404, 125], [416, 57], [353, 28]] // curled tail
     ]

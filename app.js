@@ -90,6 +90,7 @@ let pose = poses[0];
 let mode = "learn";
 let guide = false;
 let support = "none";
+let constructionDetails = false;
 let gridSpacing = 40;
 let tool = "pen";
 let color = swatches[0].dataset.color;
@@ -196,6 +197,8 @@ function renderLesson() {
   get("support-grid").setAttribute("aria-pressed", String(support === "grid"));
   get("support-shapes").setAttribute("aria-pressed", String(support === "shapes"));
   get("support-shapes").hidden = !learning;
+  get("construction-details").hidden = !learning || (!isConstructionStep() && support !== "shapes");
+  get("construction-details").setAttribute("aria-pressed", String(constructionDetails));
   get("grid-size").hidden = support !== "grid";
   get("drawing-title").textContent = isConstructionStep() ? "Din grundskiss" : "Din rityta";
   get("construction-note").hidden = !isConstructionStep();
@@ -273,6 +276,7 @@ function selectMode(next) {
 
 function selectPose(entry, scrollToLesson = true) {
   finishStroke();
+  if (entry !== pose) constructionDetails = false;
   pose = entry;
   selectedByGroup.set(entry.group, entry);
   showFinished = false;
@@ -368,19 +372,22 @@ function paintConstruction(context, entry) {
   context.save();
   context.translate(left, top);
   context.scale(scale, scale);
-  context.strokeStyle = "#365f62ac";
-  context.lineWidth = 1.3 / scale;
-  context.setLineDash([5 / scale, 4 / scale]);
-  for (const [x, y, rx, ry, angle = 0] of ellipses) {
-    context.beginPath();
-    context.ellipse(x, y, rx, ry, angle * Math.PI / 180, 0, Math.PI * 2);
-    context.stroke();
-  }
-  for (const [[x, y], ...points] of lines) {
-    context.beginPath();
-    context.moveTo(x, y);
-    for (const [nextX, nextY] of points) context.lineTo(nextX, nextY);
-    context.stroke();
+  context.strokeStyle = "#365f62d0";
+  context.lineWidth = 1.5 / scale;
+  context.setLineDash([6 / scale, 4 / scale]);
+  // The head and body come first in each lesson's oval list.
+  paintConstructionEllipses(context, ellipses.slice(0, 2));
+  if (constructionDetails) {
+    context.strokeStyle = "#365f629f";
+    context.lineWidth = 1.15 / scale;
+    context.setLineDash([3 / scale, 3 / scale]);
+    paintConstructionEllipses(context, ellipses.slice(2));
+    for (const [[x, y], ...points] of lines) {
+      context.beginPath();
+      context.moveTo(x, y);
+      for (const [nextX, nextY] of points) context.lineTo(nextX, nextY);
+      context.stroke();
+    }
   }
 
   const [[startX, startY], ...motionPoints] = entry.gesture.points;
@@ -399,6 +406,14 @@ function paintConstruction(context, entry) {
   context.lineTo(endX, endY);
   context.stroke();
   context.restore();
+}
+
+function paintConstructionEllipses(context, ellipses) {
+  for (const [x, y, rx, ry, angle = 0] of ellipses) {
+    context.beginPath();
+    context.ellipse(x, y, rx, ry, angle * Math.PI / 180, 0, Math.PI * 2);
+    context.stroke();
+  }
 }
 
 function showsSupport() {
@@ -530,6 +545,14 @@ for (const [button, option] of [["support-grid", "grid"], ["support-shapes", "sh
     renderLesson();
   });
 }
+get("construction-details").addEventListener("click", () => {
+  constructionDetails = !constructionDetails;
+  if (constructionDetails && isConstructionStep()) {
+    showFinished = false;
+    if (support !== "shapes") guide = true;
+  }
+  renderLesson();
+});
 get("grid-size").addEventListener("change", event => {
   const spacing = Number(event.currentTarget.value);
   if (![20, 40, 80].includes(spacing)) return;
