@@ -51,10 +51,16 @@ const groups = [
     ]
   }))
 ];
-const poses = groups.flatMap(group => group.entries.map(entry => ({ ...entry, group: group.id })));
+const poses = groups.flatMap(group => group.entries.map(entry => ({
+  ...entry,
+  group: group.id,
+  gesture: gestureGuides[entry.id],
+  steps: [{ title: "Rörelselinje och grundformer", description: gestureGuides[entry.id].description }, ...entry.steps]
+})));
 const selectedByGroup = new Map(groups.map(group => [group.id, poses.find(entry => entry.group === group.id)]));
 const drawings = new Map(poses.map(pose => [pose.id, []]));
 drawings.set("free", []);
+const constructionDrawings = new Map(poses.map(pose => [pose.id, []]));
 const steps = new Map(poses.map(pose => [pose.id, 0]));
 const completed = new Set();
 const progressKey = "skissklubben.completed.v1";
@@ -91,7 +97,13 @@ let active = null;
 let pointer = null;
 let frame = 0;
 const currentStep = () => steps.get(pose.id);
-const currentStrokes = () => drawings.get(mode === "free" ? "free" : pose.id);
+const isConstructionStep = () => mode === "learn" && currentStep() === 0;
+const currentStrokes = () => isConstructionStep()
+  ? constructionDrawings.get(pose.id)
+  : drawings.get(mode === "free" ? "free" : pose.id);
+const constructionUnderlay = () => mode === "learn" && currentStep() > 0 && currentStep() < pose.steps.length - 1
+  ? constructionDrawings.get(pose.id)
+  : null;
 
 function drawPose(canvas, entry, step) {
   const ctx = canvas.getContext("2d");
@@ -121,11 +133,15 @@ function drawIllustration(canvas, entry, fill) {
 }
 
 function paintLessonStep(context, entry, step) {
+  if (step === 0) {
+    paintConstruction(context, entry);
+    return true;
+  }
   if (step === entry.steps.length - 1 && artworkByPose.has(entry.id)) {
     paintIllustration(context, entry, 320, 260, .92);
     return true;
   }
-  const layer = lessonContours.get(entry.id)?.[step];
+  const layer = lessonContours.get(entry.id)?.[step - 1];
   if (!layer) return false;
   const [left, top, scale] = fitIllustration(entry.region, 320, 260, .92);
   context.drawImage(layer, left, top, layer.width * scale, layer.height * scale);
@@ -139,7 +155,7 @@ for (const entry of poses) {
   button.innerHTML = '<canvas width="160" height="130" aria-hidden="true"></canvas><span><strong></strong><small></small></span><span class="pose-end"></span>';
   button.querySelector("strong").textContent = entry.title;
   button.querySelector("small").textContent = entry.level;
-  if (entry.draw) drawPose(button.querySelector("canvas"), entry, entry.steps.length);
+  if (entry.draw) drawPose(button.querySelector("canvas"), entry, entry.steps.length - 1);
   button.addEventListener("click", () => selectPose(entry));
   poseButtons.set(entry.id, button);
   poseList.append(button);
@@ -167,7 +183,7 @@ function renderLesson() {
   get("eyebrow").textContent = learning ? "Ritverkstad" : "Eget skapande";
   get("page-title").innerHTML = learning ? "Lär dig rita ett <em>djur!</em>" : "Din egen <em>skiss!</em>";
   get("page-copy").textContent = learning
-    ? "Börja med enkla former och bygg upp din teckning, ett steg i taget."
+    ? "Börja med rörelsen, bygg djuret av enkla former och rita sedan konturen."
     : "Testa dina egna idéer med pennan, färgerna och suddgummit.";
   get("lesson-title").textContent = learning ? pose.title : "Fri skiss";
   const artworkReady = artworkByPose.has(pose.id);
@@ -175,12 +191,14 @@ function renderLesson() {
   if (!featuredAnimal.hidden) drawIllustration(featuredAnimal, pose, 1);
   for (const id of ["step-label", "stepper", "example", "guide", "lesson-foot"]) get(id).hidden = !learning;
   get("guide").setAttribute("aria-pressed", String(guide));
-  get("guide").disabled = !lessonContours.has(pose.id);
+  get("guide").disabled = !isConstructionStep() && !lessonContours.has(pose.id);
   get("guide").lastChild.textContent = guide ? "Dölj mall" : "Visa mall";
   get("support-grid").setAttribute("aria-pressed", String(support === "grid"));
   get("support-shapes").setAttribute("aria-pressed", String(support === "shapes"));
   get("support-shapes").hidden = !learning;
   get("grid-size").hidden = support !== "grid";
+  get("drawing-title").textContent = isConstructionStep() ? "Din grundskiss" : "Din rityta";
+  get("construction-note").hidden = !isConstructionStep();
 
   if (learning) {
     const step = currentStep();
@@ -225,6 +243,7 @@ function renderExample() {
   finishedButton.hidden = !artworkReady || lastStep;
   finishedButton.textContent = showFinished ? "Visa stegskiss" : "Visa färdig bild";
   get("example-title").textContent = finished ? "Färdig teckning"
+    : step === 0 ? "Följ exemplet"
     : contourErrors.has(pose.id) ? "Ritmallen kunde inte laddas"
     : artworkReady ? "Följ exemplet" : "Laddar bild";
   reference.setAttribute("aria-label", finished
@@ -240,7 +259,7 @@ function renderExample() {
   context.save();
   setLessonTransform(context, surface);
   const illustrated = paintLessonStep(context, pose, finished ? pose.steps.length - 1 : step);
-  paintSupport(context);
+  paintSupport(context, !finished && step === 0);
   context.restore();
   reference.classList.toggle("illustration", illustrated);
 }
@@ -267,6 +286,7 @@ function selectPose(entry, scrollToLesson = true) {
 
 function selectStep(index) {
   if (index < 0 || index >= pose.steps.length) return;
+  finishStroke();
   steps.set(pose.id, index);
   showFinished = false;
   renderLesson();
@@ -278,7 +298,7 @@ function updateTools() {
   get("undo").disabled = !hasStrokes;
   get("clear").disabled = !hasStrokes;
   get("save").disabled = !currentStrokes().some(stroke => stroke.kind === "pen");
-  get("hint").hidden = Boolean(active || hasStrokes || showsSupport() || (mode === "learn" && guide));
+  get("hint").hidden = Boolean(active || hasStrokes || constructionUnderlay()?.length || showsSupport() || (mode === "learn" && guide));
   for (const key of ["pen", "eraser"]) {
     get(key).classList.toggle("selected", tool === key);
     get(key).setAttribute("aria-pressed", String(tool === key));
@@ -334,31 +354,51 @@ function paintSupportGrid(context) {
   context.stroke();
 }
 
-function paintSupport(context) {
+function paintSupport(context, constructionVisible) {
   if (support === "grid") {
     paintSupportGrid(context);
-  } else if (mode === "learn" && support === "shapes") {
-    const [left, top, scale] = fitIllustration(pose.region, 320, 260, .92);
-    const { ellipses, lines } = pose.shapes;
-    context.save();
-    context.translate(left, top);
-    context.scale(scale, scale);
-    context.strokeStyle = "#365f62ac";
-    context.lineWidth = 1.3 / scale;
-    context.setLineDash([5 / scale, 4 / scale]);
-    for (const [x, y, rx, ry, angle = 0] of ellipses) {
-      context.beginPath();
-      context.ellipse(x, y, rx, ry, angle * Math.PI / 180, 0, Math.PI * 2);
-      context.stroke();
-    }
-    for (const [[x, y], ...points] of lines) {
-      context.beginPath();
-      context.moveTo(x, y);
-      for (const [nextX, nextY] of points) context.lineTo(nextX, nextY);
-      context.stroke();
-    }
-    context.restore();
+  } else if (mode === "learn" && support === "shapes" && !constructionVisible) {
+    paintConstruction(context, pose);
   }
+}
+
+function paintConstruction(context, entry) {
+  const [left, top, scale] = fitIllustration(entry.region, 320, 260, .92);
+  const { ellipses, lines } = entry.shapes;
+  context.save();
+  context.translate(left, top);
+  context.scale(scale, scale);
+  context.strokeStyle = "#365f62ac";
+  context.lineWidth = 1.3 / scale;
+  context.setLineDash([5 / scale, 4 / scale]);
+  for (const [x, y, rx, ry, angle = 0] of ellipses) {
+    context.beginPath();
+    context.ellipse(x, y, rx, ry, angle * Math.PI / 180, 0, Math.PI * 2);
+    context.stroke();
+  }
+  for (const [[x, y], ...points] of lines) {
+    context.beginPath();
+    context.moveTo(x, y);
+    for (const [nextX, nextY] of points) context.lineTo(nextX, nextY);
+    context.stroke();
+  }
+
+  const [[startX, startY], ...motionPoints] = entry.gesture.points;
+  context.setLineDash([]);
+  context.strokeStyle = "#bd553b";
+  context.lineWidth = 2.4 / scale;
+  context.lineCap = "round";
+  context.beginPath();
+  context.moveTo(startX, startY);
+  for (let index = 0; index < motionPoints.length - 1; index++) {
+    const [x, y] = motionPoints[index];
+    const [nextX, nextY] = motionPoints[index + 1];
+    context.quadraticCurveTo(x, y, (x + nextX) / 2, (y + nextY) / 2);
+  }
+  const [endX, endY] = motionPoints.at(-1);
+  context.lineTo(endX, endY);
+  context.stroke();
+  context.restore();
 }
 
 function showsSupport() {
@@ -392,9 +432,6 @@ function renderDrawing() {
     inkLayer.width = width;
     inkLayer.height = height;
   }
-  ink.clearRect(0, 0, width, height);
-  for (const stroke of currentStrokes()) renderStroke(stroke);
-  if (active) renderStroke(active);
   visible.clearRect(0, 0, width, height);
   const tracing = mode === "learn" && guide;
   if (tracing || showsSupport()) {
@@ -405,10 +442,25 @@ function renderDrawing() {
       paintLessonStep(visible, pose, currentStep());
       visible.globalAlpha = 1;
     }
-    paintSupport(visible);
+    paintSupport(visible, tracing && isConstructionStep());
     visible.restore();
   }
+  const draft = constructionUnderlay();
+  if (draft?.length) {
+    renderInk(draft);
+    visible.save();
+    visible.globalAlpha = .24;
+    visible.drawImage(inkLayer, 0, 0);
+    visible.restore();
+  }
+  renderInk(currentStrokes());
+  if (active) renderStroke(active);
   visible.drawImage(inkLayer, 0, 0);
+}
+
+function renderInk(strokes) {
+  ink.clearRect(0, 0, inkLayer.width, inkLayer.height);
+  for (const stroke of strokes) renderStroke(stroke);
 }
 
 function requestDraw() {
@@ -511,7 +563,7 @@ for (const swatch of swatches) swatch.addEventListener("click", () => selectColo
 customColor.addEventListener("input", () => selectColor(customColor.value));
 get("undo").addEventListener("click", undo);
 get("clear").addEventListener("click", () => {
-  if (!window.confirm("Vill du rensa den här teckningen?")) return;
+  if (!window.confirm(isConstructionStep() ? "Vill du rensa grundskissen?" : "Vill du rensa den här teckningen?")) return;
   finishStroke();
   currentStrokes().length = 0;
   updateTools();
@@ -528,7 +580,8 @@ get("save").addEventListener("click", () => {
   output.fillStyle = "#fffefd";
   output.fillRect(0, 0, file.width, file.height);
   output.drawImage(inkLayer, 0, 0);
-  const name = "skissklubben-" + (mode === "learn" ? pose.id : "fri-skiss") + ".png";
+  const suffix = isConstructionStep() ? "-grundskiss.png" : ".png";
+  const name = "skissklubben-" + (mode === "learn" ? pose.id : "fri-skiss") + suffix;
   file.toBlob(blob => {
     if (!blob) return;
     const url = URL.createObjectURL(blob);
