@@ -31,13 +31,25 @@ const catRegions = {
   boll: [535, 627, 457, 334]
 };
 const groups = [
-  { id: "cats", image: "kattposer.png", entries: window.POSES.map(entry => ({
+  { id: "cats", entries: window.POSES.map(entry => ({
     ...entry,
+    image: "kattposer.png",
     region: catRegions[entry.id],
     faceZones: faceZones[entry.id],
     shapes: constructionShapes[entry.id]
   })) },
-  { id: "animals", image: "djurposer.png", entries: animalLessons }
+  ...[
+    ["dogs", "hund", "hundposer.png", dogLessons],
+    ["rabbits", "kanin", "kaninposer.png", rabbitLessons],
+    ["foxes", "rav", "ravposer.png", foxLessons],
+    ["owls", "uggla", "uggleposer.png", owlLessons]
+  ].map(([id, original, image, extraLessons]) => ({
+    id,
+    entries: [
+      { ...animalLessons.find(entry => entry.id === original), image: "djurposer.png" },
+      ...extraLessons.map(entry => ({ ...entry, image }))
+    ]
+  }))
 ];
 const poses = groups.flatMap(group => group.entries.map(entry => ({ ...entry, group: group.id })));
 const selectedByGroup = new Map(groups.map(group => [group.id, poses.find(entry => entry.group === group.id)]));
@@ -66,6 +78,7 @@ const featuredAnimal = get("featured-animal");
 const lessonContours = new Map();
 const artworkByPose = new Map();
 const contourErrors = new Set();
+const requestedAtlases = new Set();
 let showFinished = false;
 let pose = poses[0];
 let mode = "learn";
@@ -245,6 +258,7 @@ function selectPose(entry, scrollToLesson = true) {
   selectedByGroup.set(entry.group, entry);
   showFinished = false;
   mode = "learn";
+  loadGroupArt(entry.group);
   renderLesson();
   if (scrollToLesson && window.matchMedia("(max-width: 750px)").matches) {
     get("lesson-title").scrollIntoView({ block: "start" });
@@ -537,8 +551,15 @@ const canvasLayout = new ResizeObserver(() => {
 });
 canvasLayout.observe(paper);
 canvasLayout.observe(reference.parentElement);
-for (const group of groups) {
-  const entries = poses.filter(entry => entry.group === group.id);
+function loadGroupArt(group) {
+  for (const entry of poses) {
+    if (entry.group === group && !requestedAtlases.has(entry.image)) loadAtlas(entry.image);
+  }
+}
+
+function loadAtlas(source) {
+  requestedAtlases.add(source);
+  const entries = poses.filter(entry => entry.image === source);
   const artwork = new Image();
   artwork.addEventListener("load", () => {
     for (const entry of entries) {
@@ -558,6 +579,7 @@ for (const group of groups) {
     for (const entry of entries) contourErrors.add(entry.id);
     renderLesson();
   });
-  artwork.src = group.image;
+  artwork.src = source;
 }
+loadGroupArt(pose.group);
 renderLesson();

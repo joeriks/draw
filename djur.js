@@ -1,7 +1,7 @@
 /* Atlas-relative lesson data for the four-animal reference sheet. */
 const animalLessons = [
   {
-    id: 'hund', title: 'Hund', level: 'Nybörjare',
+    id: 'hund', title: 'Sittande hund', level: 'Nybörjare',
     region: [121, 105, 434, 484],
     faceZones: [[254, 124, 25, 29], [152, 125, 26, 29], [180, 151, 72, 51]],
     shapes: {
@@ -21,7 +21,7 @@ const animalLessons = [
     ]
   },
   {
-    id: 'kanin', title: 'Kanin', level: 'Nybörjare',
+    id: 'kanin', title: 'Sittande kanin', level: 'Nybörjare',
     region: [733, 57, 401, 529],
     faceZones: [[70, 228, 21, 25], [147, 241, 23, 26], [87, 258, 46, 32], [186, 271, 35, 11], [183, 287, 30, 19]],
     shapes: {
@@ -42,7 +42,7 @@ const animalLessons = [
     ]
   },
   {
-    id: 'rav', title: 'Räv', level: 'Lite svårare',
+    id: 'rav', title: 'Sittande räv', level: 'Lite svårare',
     region: [135, 657, 406, 543],
     faceZones: [[232, 173, 25, 28], [127, 174, 26, 29], [167, 210, 62, 39]],
     shapes: {
@@ -63,7 +63,7 @@ const animalLessons = [
     ]
   },
   {
-    id: 'uggla', title: 'Uggla', level: 'Nybörjare',
+    id: 'uggla', title: 'Uggla framifrån', level: 'Nybörjare',
     region: [721, 701, 424, 477],
     faceZones: [[145, 138, 29, 33], [252, 138, 29, 33], [194, 159, 38, 47]],
     shapes: {
